@@ -7,7 +7,7 @@ import Config from '@sqltools/util/config-manager';
 import Context from '@sqltools/vscode/context';
 import debounce from '@sqltools/util/debounce';
 import ErrorHandler from './api/error-handler';
-import https from 'https';
+import { fetchIssueTemplate } from './api/issue-template';
 import { default as logger, createLogger } from '@sqltools/log/src';
 import PluginResourcesMap from '@sqltools/util/plugin-resources';
 import SQLToolsLanguageClient from './language-client';
@@ -85,17 +85,6 @@ export class SQLToolsExtension implements IExtension {
     return PluginResourcesMap;
   }
 
-  private getIssueTemplate = (name: string) => {
-    const url = `https://raw.githubusercontent.com/mtxr/vscode-sqltools/dev/.github/ISSUE_TEMPLATE/${name}`;
-    return new Promise<string>((resolve) => {
-      https.get(url, (resp) => {
-        let data = '';
-        resp.on('data', chunk => data += chunk.toString());
-        resp.on('end', () => resolve(data));
-      }).on('error', () => resolve(null));
-    });
-  }
-
   private aboutVersionHandler = async () => {
     const FoundABug = 'Found a bug?';
     const FeatureRequest = 'Feature Request';
@@ -123,7 +112,7 @@ export class SQLToolsExtension implements IExtension {
           template = 'feature_request.md';
           break;
       }
-      body = await this.getIssueTemplate(template);
+      body = await fetchIssueTemplate(template);
       if (body) {
         body = encodeURIComponent(
           body
