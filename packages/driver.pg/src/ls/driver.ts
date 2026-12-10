@@ -185,7 +185,8 @@ export default class PostgreSQL extends AbstractDriver<Pool, PoolConfig> impleme
     return fields.reduce((names, { name }) => {
       let unique = name;
       // bump the suffix until free so 3+ duplicates (or a literal "x (1)" column) don't collide
-      for (let i = 0; names.includes(unique); ) unique = `${name} (${++i})`;
+      let i = 0;
+      while (names.includes(unique)) unique = `${name} (${++i})`;
       return names.concat(unique);
     }, []);
   }
