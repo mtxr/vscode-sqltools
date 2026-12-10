@@ -183,8 +183,10 @@ export default class PostgreSQL extends AbstractDriver<Pool, PoolConfig> impleme
 
   private getColumnNames(fields: FieldDef[]): string[] {
     return fields.reduce((names, { name }) => {
-      const count = names.filter((n) => n === name).length;
-      return names.concat(count > 0 ? `${name} (${count})` : name);
+      let unique = name;
+      // bump the suffix until free so 3+ duplicates (or a literal "x (1)" column) don't collide
+      for (let i = 0; names.includes(unique); ) unique = `${name} (${++i})`;
+      return names.concat(unique);
     }, []);
   }
 
