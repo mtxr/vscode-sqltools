@@ -105,7 +105,7 @@ export default class MySQL<O = any> extends AbstractDriver<any, O> implements IC
     return [];
   }
 
-  // Same output as the generic builder in language-server, but with backtick-quoted identifiers.
+  // Mirrors the generic builder in language-server, but backtick-quotes identifiers and qualifies the table with its database.
   public async getInsertQuery({ item, columns }: Arg0<IConnectionDriver['getInsertQuery']>) {
     const cols = columns.map(c => Queries.escapeIdentifier(c.label)).join(', ');
     const values = columns.map((c, i) => `'\${${i + 1}:${c.label}:${c.dataType}}', `).join('');
