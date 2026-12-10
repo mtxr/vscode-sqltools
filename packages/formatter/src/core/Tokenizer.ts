@@ -37,7 +37,7 @@ export default class Tokenizer {
    */
   constructor(cfg: TokenizerConfig) {
     this.WHITESPACE_REGEX = /^(\s+)/u;
-    this.NUMBER_REGEX = /^((-\s*)?[0-9]+(\.[0-9]+)?|0x[0-9a-fA-F]+|0b[01]+|([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}))\b/u;
+    this.NUMBER_REGEX = /^((-\s*)?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?|0x[0-9a-fA-F]+|0b[01]+|([a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}))\b/u;
     this.AMBIGUOS_OPERATOR_REGEX = /^(\?\||\?&)/u;
     this.OPERATOR_REGEX = /^(<=>|!=|<>|>>|<<|==|<=|>=|!<|!>|\|\|\/|\|\/|\|\||\/\/|~~\*|~~|!~~\*|!~~|~\*|!~\*|!~|:=|=>|&&|@>|<@|#-|@@|@|.)/u;
     this.NO_SPACE_OPERATOR_REGEX = /^(::|->>|->|#>>|#>)/u;
@@ -93,6 +93,7 @@ export default class Tokenizer {
   // 4. single quoted string using '' or \' to escape
   // 5. national character quoted string using N'' or N\' to escape
   // 6. postgres character quoted string using E'' or e'' to escape
+  // 7. hex, bit and unicode strings using X'', B'' or U&''
   createStringPattern(stringTypes) {
     const patterns = {
       '``': '((`[^`]*($|`))+)',
@@ -101,6 +102,7 @@ export default class Tokenizer {
       "''": "(('[^'\\\\]*(?:\\\\.[^'\\\\]*)*('|$))+)",
       "N''": "((N'[^N'\\\\]*(?:\\\\.[^N'\\\\]*)*('|$))+)",
       "E''": "(((E|e)'[^'\\\\]*(?:\\\\.[^'\\\\]*)*('|$))+)",
+      "X''": "(((X|x|B|b|U&|u&)'[^']*('|$))+)",
     };
 
     return stringTypes.map(t => patterns[t]).join('|');
