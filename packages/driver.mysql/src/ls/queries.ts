@@ -1,11 +1,13 @@
 import queryFactory from '@sqltools/base-driver/dist/lib/factory';
 import { IBaseQueries, ContextValue, NSDatabase } from '@sqltools/types';
 
-function escapeTableName(table: Partial<NSDatabase.ITable> | string) {
+export const escapeIdentifier = (name: string) => `\`${name.replace(/`/g, '``')}\``;
+
+export function escapeTableName(table: Partial<NSDatabase.ITable> | string) {
   let items: string[] = [];
   let tableObj = typeof table === 'string' ? <NSDatabase.ITable>{ label: table } : table;
-  tableObj.schema && items.push(`\`${tableObj.schema}\``);
-  items.push(`\`${tableObj.label}\``);
+  tableObj.schema && items.push(escapeIdentifier(tableObj.schema));
+  items.push(escapeIdentifier(tableObj.label));
   return items.join('.');
 }
 
