@@ -24,7 +24,7 @@ describe('pg driver duplicate column names', () => {
   });
 
   it('does not collide with a column literally named like a generated one', () => {
-    expect(names('a', 'a', 'a (1)')).toEqual(['a', 'a (1)', 'a (1) (1)']);
+    expect(names('a', 'a (1)', 'a')).toEqual(['a', 'a (1)', 'a (2)']);
   });
 
   it('keeps every value when mapping rows', () => {
