@@ -113,7 +113,7 @@ export const useSettingsReducer = () => {
   const messageHandler = useCallback(
     ev => {
       const { action, payload } = ev.data;
-      if (!action) return;
+      if (!action || action === UIAction.RESPONSE_PICK_FILE) return;
       log.info(`Message received: %s %O`, action, payload || 'NO_PAYLOAD');
       dispatch({ type: action, payload });
     },
