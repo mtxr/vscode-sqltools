@@ -1,7 +1,7 @@
 import { EXT_NAMESPACE, DISPLAY_NAME, EXT_CONFIG_NAMESPACE } from '@sqltools/util/constants';
 import { getConnectionId } from '@sqltools/util/connection';
 import WebviewProvider from '@sqltools/vscode/webview-provider';
-import { commands } from 'vscode';
+import { commands, window } from 'vscode';
 import { IConnection } from '@sqltools/types';
 import { UIAction } from './ui/screens/Settings/actions';
 import { SettingsScreenState } from './ui/screens/Settings/interfaces';
@@ -140,6 +140,16 @@ export default class SettingsWebview extends WebviewProvider {
     return commands.executeCommand('workbench.action.openSettings', `${EXT_CONFIG_NAMESPACE}.connections`);
   }
 
+  private pickFile = async ({ requestId, extensions }: { requestId: number; extensions?: string[] }) => {
+    const files = await window.showOpenDialog({
+      canSelectMany: false,
+      ...(extensions?.length ? { filters: { Files: extensions } } : {}),
+    });
+    if (files?.length) {
+      this.sendMessage(UIAction.RESPONSE_PICK_FILE, { requestId, path: files[0].fsPath });
+    }
+  }
+
   protected messagesHandler = ({ action, payload }) => {
     switch (action) {
       case UIAction.REQUEST_CREATE_CONNECTION:
@@ -150,6 +160,8 @@ export default class SettingsWebview extends WebviewProvider {
         return this.testConnection(payload);
       case UIAction.REQUEST_OPEN_CONNECTION_FILE:
         return this.openConnectionFile();
+      case UIAction.REQUEST_PICK_FILE:
+        return this.pickFile(payload);
       case UIAction.REQUEST_INSTALLED_DRIVERS:
         return this.getAndSendInstalledDrivers();
       case UIAction.REQUEST_DRIVER_SCHEMAS:
