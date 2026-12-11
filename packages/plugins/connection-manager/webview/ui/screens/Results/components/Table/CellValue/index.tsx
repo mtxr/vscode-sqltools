@@ -14,7 +14,7 @@ export const CellValue = ({ value, isCode = false }) => {
   if (isCode) {
     return <code>{JSON.stringify(value, null, 2)}</code>;
   }
-  return <>{String(value)}</>;
+  return <>{value === '' ? '\u00a0' : String(value)}</>;
 };
 
 export default CellValue;
