@@ -397,6 +397,10 @@ export default function behavesLikeSqlFormatter(language?: any) {
         expect(format("`foo JOIN bar`")).toBe("`foo JOIN bar`");
     });
 
+    it("recognizes numbers with exponents", function() {
+        expect(format("1.5e-2 * 6.02E+23 + 1e3")).toBe("1.5e-2 * 6.02E+23 + 1e3");
+    });
+
     it("recognizes escaped strings", function() {
         expect(format("\"foo \\\" JOIN bar\"")).toBe("\"foo \\\" JOIN bar\"");
         expect(format("'foo \\' JOIN bar'")).toBe("'foo \\' JOIN bar'");

@@ -660,6 +660,10 @@ where id = $1`);
     `))
   });
 
+  it("recognizes hex, bit and unicode strings", function() {
+    expect(format("SELECT x'ff', B'01', U&'d'")).toBe("SELECT x'ff',\n  B'01',\n  U&'d'");
+  });
+
   it("formats postgres specific c-style escape sequences", function() {
     expect(format("E'\\n'")).toBe("E'\\n'");
     expect(format("E'\\d+'")).toBe("E'\\d+'");
