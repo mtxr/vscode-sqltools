@@ -349,6 +349,35 @@ describe('StandardSqlFormatter', () => {
     );
   });
 
+  it('keeps empty line comments at the end of the query', () => {
+    ["--", "#", "--foo\n--", "#foo\n#"].forEach(query => {
+      expect(format(query)).toBe(query);
+    });
+    expect(format("SELECT a FROM b --")).toBe(
+      "SELECT a\n" +
+      "FROM b --"
+    );
+  });
+
+  it('formats the line after an empty line comment', () => {
+    ["--", "#"].forEach(comment => {
+      ["\n", "\r\n"].forEach(eol => {
+        expect(format(`${comment}${eol}select a from b`)).toBe(
+          `${comment}${eol}select a\n` +
+          "from b"
+        );
+      });
+    });
+  });
+
+  it('formats line comments starting with >', () => {
+    expect(format("-->comment\nselect a from b")).toBe(
+      "-->comment\n" +
+      "select a\n" +
+      "from b"
+    );
+  });
+
   it('formats line comments followed by semicolon', () => {
     expect(format("SELECT a FROM b\n--comment\n;")).toBe(
       "SELECT a\n" +
