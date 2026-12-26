@@ -1,4 +1,5 @@
-import { v4 as generateId } from 'uuid';
+import { randomBytes } from 'crypto';
+import { v4 as uuid } from 'uuid';
 
 import { InternalID } from '@sqltools/types';
-export default generateId as () => InternalID;
+export default (() => uuid({ random: randomBytes(16) })) as () => InternalID;
