@@ -102,6 +102,11 @@ export default class Formatter {
     ) {
       return query.replace(/(\n|\r\n)$/u, '') + token.value;
     }
+    // the batch separator GO has to stay alone on its line, without indenting the next statement
+    if (token.value.includes('\n') && this.isBatchSeparator(this.index - 1)) {
+      this.indentation.decreaseTopLevel();
+      return this.addNewline(query);
+    }
     return query
   }
 
@@ -257,6 +262,15 @@ export default class Formatter {
     query = trimSpacesEnd(query);
     if (!query.endsWith('\n')) query += '\n';
     return query + this.indentation.getIndent();
+  }
+
+  // only at the start of a line and not after a comma, so that a column named go is not taken for one
+  private isBatchSeparator(index: number): boolean {
+    const valueAt = (i: number) => this.tokens[i] ? this.tokens[i].value : '';
+    return /^GO\b/iu.test(valueAt(index))
+      && this.tokens[index].type === TokenTypes.RESERVED_TOP_LEVEL
+      && /(^|\n)[^\S\n]*$/u.test(valueAt(index - 2) + valueAt(index - 1))
+      && valueAt(index - 2) !== ',';
   }
 
   previousToken(): Token {
