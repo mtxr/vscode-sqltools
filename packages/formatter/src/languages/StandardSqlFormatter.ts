@@ -305,6 +305,7 @@ const reservedTopLevelWords = [
   'EXCEPT',
   'FETCH FIRST',
   'FROM',
+  'GO [0-9]+',
   'GO',
   'GRANT',
   'GROUP BY',

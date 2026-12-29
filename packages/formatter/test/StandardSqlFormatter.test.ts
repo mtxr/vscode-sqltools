@@ -213,6 +213,28 @@ describe('StandardSqlFormatter', () => {
     );
   });
 
+  it('keeps GO batch separator on its own line', () => {
+    const query = [
+      "SET ANSI_NULLS ON",
+      "GO",
+      "CREATE TABLE t (id int)",
+      "GO",
+      "INSERT INTO t",
+      "VALUES (1)",
+      "GO 5",
+      "EXEC foo",
+      "GO",
+      "DROP TABLE t",
+      "GO"
+    ].join("\n");
+    expect(format(query)).toBe(query);
+  });
+
+  it('does not take a column named go for a batch separator', () => {
+    expect(format("SELECT a, go\n, b\nFROM t")).toBe("SELECT a,\n  go,\n  b\nFROM t");
+    expect(format("SELECT a,\n  go\n, b\nFROM t")).toBe("SELECT a,\n  go,\n  b\nFROM t");
+  });
+
   it('formats SELECT query with CROSS JOIN', () => {
     const result = format("SELECT a, b FROM t CROSS JOIN t2 on t.id = t2.id_t");
     expect(result).toBe(
