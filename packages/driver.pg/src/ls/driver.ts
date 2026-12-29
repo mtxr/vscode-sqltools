@@ -10,6 +10,13 @@ import { signAwsIamToken, validateIamAuthOptions } from './aws-iam';
 
 const rawValue = (v: string) => v;
 
+// node-pg has no socket path option: it takes the socket directory as `host`
+// and builds the file name, `.s.PGSQL.<port>`, itself.
+const parseSocketPath = (socketPath: string): PoolConfig => {
+  const socketFile = socketPath.match(/^(.*)\/\.s\.PGSQL\.(\d+)$/);
+  return socketFile ? { host: socketFile[1], port: Number(socketFile[2]) } : { host: socketPath };
+};
+
 types.setTypeParser((types as any).builtins.TIMESTAMP || 1114, rawValue);
 types.setTypeParser((types as any).builtins.TIMESTAMPTZ || 1184, rawValue);
 types.setTypeParser((types as any).builtins.DATE || 1082, rawValue);
@@ -40,6 +47,7 @@ export default class PostgreSQL extends AbstractDriver<Pool, PoolConfig> impleme
           password: this.credentials.password,
           port: this.credentials.port,
           user: this.credentials.username,
+          ...(this.credentials.socketPath ? parseSocketPath(this.credentials.socketPath) : {}),
           ...poolConfig,
         };
 

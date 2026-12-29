@@ -92,7 +92,7 @@
   "contributes.configuration.properties.sqltools-connections.items.properties.group.description": "Nombre del grupo de conexiones.",
   "contributes.configuration.properties.sqltools-connections.items.properties.server.description": "Dirección del servidor.",
   "contributes.configuration.properties.sqltools-connections.items.properties.port.description": "Puerto de la conexión.",
-  "contributes.configuration.properties.sqltools-connections.items.properties.socketPath.description": "Ruta del archivo de socket para conectar mediante sockets UNIX. Por ahora, solo MySQL.",
+  "contributes.configuration.properties.sqltools-connections.items.properties.socketPath.description": "Ruta del archivo de socket para conectar mediante sockets UNIX. Por ahora, solo MySQL y PostgreSQL.",
   "contributes.configuration.properties.sqltools-connections.items.properties.database.description": "Nombre de la base de datos.",
   "contributes.configuration.properties.sqltools-connections.items.properties.domain.description": "Dominio de la conexión (solo para MSSQL).",
   "contributes.configuration.properties.sqltools-connections.items.properties.username.description": "Nombre de usuario de la conexión.",

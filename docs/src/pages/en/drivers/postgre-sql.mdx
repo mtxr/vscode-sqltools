@@ -26,6 +26,21 @@ Connection example:
 }
 ```
 
+Using a socket file example:
+
+```json
+{
+  "name": "PGSQL",
+  "driver": "PostgreSQL",
+  "database": "test_db",
+  "username": "root",
+  "askForPassword": false,
+  "password": "",
+  "connectionTimeout": 15,
+  "socketPath": "/var/run/postgresql/.s.PGSQL.5432"
+}
+```
+
 ### 1.1 Specific Options
 
 PostgreSQL driver specific options can be passed using `pgOptions` settings.
@@ -147,5 +162,5 @@ Example stored connection:
 
 <RenderConnectionOptions
   client:only="react"
-  exclude={['mysqlOptions', 'oracleOptions', 'socketPath', 'mssqlOptions', 'icons', 'domain']}
+  exclude={['mysqlOptions', 'oracleOptions', 'mssqlOptions', 'icons', 'domain']}
 />
