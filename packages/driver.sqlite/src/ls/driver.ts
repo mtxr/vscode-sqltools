@@ -10,6 +10,9 @@ import keywordsCompletion from './keywords';
 
 const SQLite3Version = '5.1.7';
 
+// sqlite3 fails with SQLITE_MISUSE when there is nothing to execute, like only comments
+const hasStatement = (query: string) => query.replace(/--[^\n]*|\/\*[\s\S]*?(\*\/|$)|[\s;]/g, '') !== '';
+
 export default class SQLite extends AbstractDriver<SQLiteLib.Database, any> implements IConnectionDriver {
 
   public readonly deps: typeof AbstractDriver.prototype['deps'] = [{
@@ -76,6 +79,8 @@ export default class SQLite extends AbstractDriver<SQLiteLib.Database, any> impl
     const db = await this.open();
     const { requestId } = opt;
     const queries = queryParse(query.toString()).filter(Boolean);
+    // only drop the end: a piece before it can be part of a comment that was split, and must still fail
+    while (queries.length && !hasStatement(queries[queries.length - 1])) queries.pop();
     let resultsAgg: NSDatabase.IResult[] = [];
     for (let q of queries) {
       const results: any[][] = (await this.runSingleQuery(db, q)) || [];
