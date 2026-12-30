@@ -9,6 +9,7 @@ export default class Tokenizer {
   public NO_SPACE_OPERATOR_REGEX: RegExp;
   public BLOCK_COMMENT_REGEX: RegExp;
   public LINE_COMMENT_REGEX: RegExp;
+  public META_COMMAND_REGEX: RegExp;
   public RESERVED_TOP_LEVEL_REGEX: RegExp;
   public RESERVED_TOP_LEVEL_NO_INDENT_REGEX: RegExp;
   public RESERVED_NEWLINE_REGEX: RegExp;
@@ -44,6 +45,7 @@ export default class Tokenizer {
 
     this.BLOCK_COMMENT_REGEX = /^(\/\*[^]*?(?:\*\/|$))/u;
     this.LINE_COMMENT_REGEX = this.createLineCommentRegex(cfg.lineCommentTypes);
+    this.META_COMMAND_REGEX = /^(\\\S[^\r\n]*)/u;
 
     this.RESERVED_TOP_LEVEL_REGEX = this.createReservedWordRegex(cfg.reservedTopLevelWords);
     this.RESERVED_TOP_LEVEL_NO_INDENT_REGEX = this.createReservedWordRegex(
@@ -163,6 +165,7 @@ export default class Tokenizer {
     return (
       this.getWhitespaceToken(input) ||
       this.getCommentToken(input) ||
+      this.getMetaCommandToken(input, previousToken) ||
       this.getStringToken(input) ||
       this.getOpenParenToken(input) ||
       this.getCloseParenToken(input) ||
@@ -202,6 +205,18 @@ export default class Tokenizer {
       input,
       type: TokenTypes.BLOCK_COMMENT,
       regex: this.BLOCK_COMMENT_REGEX,
+    });
+  }
+
+  // Commands of the psql client, like \echo or \copy: a line that starts with a backslash
+  getMetaCommandToken(input: string, previousToken?: Token): Token {
+    if (previousToken && !/[\r\n][^\S\r\n]*$/u.test(previousToken.value)) {
+      return;
+    }
+    return this.getTokenOnFirstMatch({
+      input,
+      type: TokenTypes.META_COMMAND,
+      regex: this.META_COMMAND_REGEX,
     });
   }
 

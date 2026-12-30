@@ -735,4 +735,16 @@ where id = $1`);
     // only E or e should be treated as special escape sequence
     expect(format("D'\n'")).toBe("D '\n'");
   });
+
+  // Issue #1259
+  it("keeps psql meta-commands as they are", function() {
+    const echo = "\\echo Hello  :name\nSELECT 1;";
+    expect(format(echo)).toBe(echo);
+    expect(format("SELECT a FROM b;\n  \\copy b(a) to 'b.csv' csv header\n\\q")).toBe(
+      "SELECT a\nFROM b;\n\\copy b(a) to 'b.csv' csv header\n\\q"
+    );
+    expect(format("\\set a 1\r\n\\set b 2\r\nSELECT :a;")).toBe("\\set a 1\n\\set b 2\nSELECT :a;");
+    // without a semicolon before it
+    expect(format("SELECT a FROM b\n\\gset\nSELECT 2;")).toBe("SELECT a\nFROM b\n\\gset\nSELECT 2;");
+  });
 });

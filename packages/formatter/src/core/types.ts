@@ -15,6 +15,7 @@ export enum TokenTypes {
   CLOSE_PAREN = 'close-paren',
   LINE_COMMENT = 'line-comment',
   BLOCK_COMMENT = 'block-comment',
+  META_COMMAND = 'meta-command',
   NUMBER = 'number',
   PLACEHOLDER = 'placeholder',
   SERVERVARIABLE = 'servervariable',
