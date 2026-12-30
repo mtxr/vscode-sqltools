@@ -39,7 +39,9 @@ async function Disconnect(conn: Connection) {
 }
 
 async function QuerySuccess(results: NSDatabase.IResult[]) {
-  return Promise.all(results.map(res => retainResults(res.connId, res.requestId, res)));
+  if (results.length === 0) return results;
+  const [{ connId, requestId }] = results;
+  return retainResults(connId, requestId, results);
 }
 
 export default {

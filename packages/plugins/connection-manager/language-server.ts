@@ -53,7 +53,7 @@ export default class ConnectionManagerPlugin implements ILanguageServerPlugin {
   };
 
   private getResultsHandler: RequestHandler<typeof GetResultsRequest> = async ({ formatType, ...opts }) => {
-    const retainedResult = getRetainedResults(opts.connId, opts.requestId);
+    const retainedResult = getRetainedResults(opts.connId, opts.requestId, opts.resultId);
     if (!retainedResult) {
       return;
     }
