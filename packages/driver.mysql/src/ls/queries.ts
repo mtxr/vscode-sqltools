@@ -80,7 +80,10 @@ FROM ${p => escapeTableName(p.table)}
 export const fetchFunctions: IBaseQueries['fetchFunctions'] = queryFactory`
 ;`;
 
-const fetchTablesAndViews = (type: ContextValue, tableType = 'BASE TABLE'): IBaseQueries['fetchTables'] => queryFactory`
+// MariaDB reports tables created WITH SYSTEM VERSIONING with a type of their own
+const TABLE_TYPES = `'BASE TABLE', 'SYSTEM VERSIONED'`;
+
+const fetchTablesAndViews = (type: ContextValue, tableTypes = TABLE_TYPES): IBaseQueries['fetchTables'] => queryFactory`
 SELECT
   T.TABLE_NAME AS label,
   '${type}' as type,
@@ -93,13 +96,13 @@ FROM
 WHERE
   T.TABLE_SCHEMA = '${p => p.database}'
   ${p => p.catalog ? `AND T.TABLE_CATALOG = '${p.catalog}'` : ''}
-  AND UPPER(T.TABLE_TYPE) = '${tableType.toUpperCase()}'
+  AND UPPER(T.TABLE_TYPE) IN (${tableTypes})
 ORDER BY
   T.TABLE_NAME
 `;
 
 export const fetchTables: IBaseQueries['fetchTables'] = fetchTablesAndViews(ContextValue.TABLE);
-export const fetchViews: IBaseQueries['fetchTables'] = fetchTablesAndViews(ContextValue.VIEW, 'VIEW');
+export const fetchViews: IBaseQueries['fetchTables'] = fetchTablesAndViews(ContextValue.VIEW, `'VIEW'`);
 
 export const fetchDatabases: IBaseQueries['fetchDatabases'] = queryFactory`
 SELECT
@@ -119,12 +122,12 @@ ORDER BY
 export const searchTables: IBaseQueries['searchTables'] = queryFactory`
 SELECT
   T.TABLE_NAME AS label,
-  (CASE WHEN T.TABLE_TYPE = 'BASE TABLE' THEN '${ContextValue.TABLE}' ELSE '${ContextValue.VIEW}' END) as type,
+  (CASE WHEN T.TABLE_TYPE IN (${TABLE_TYPES}) THEN '${ContextValue.TABLE}' ELSE '${ContextValue.VIEW}' END) as type,
   T.TABLE_SCHEMA AS "schema",
   T.TABLE_SCHEMA AS "database",
   T.TABLE_CATALOG AS "catalog",
-  (CASE WHEN T.TABLE_TYPE = 'BASE TABLE' THEN 0 ELSE 1 END) AS "isView",
-  (CASE WHEN T.TABLE_TYPE = 'BASE TABLE' THEN 'table' ELSE 'view' END) AS description,
+  (CASE WHEN T.TABLE_TYPE IN (${TABLE_TYPES}) THEN 0 ELSE 1 END) AS "isView",
+  (CASE WHEN T.TABLE_TYPE IN (${TABLE_TYPES}) THEN 'table' ELSE 'view' END) AS description,
   CONCAT(T.TABLE_SCHEMA, '.', T.TABLE_NAME) AS detail
 FROM
   INFORMATION_SCHEMA.TABLES AS T
