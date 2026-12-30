@@ -60,6 +60,8 @@ export default class Formatter {
         formattedQuery = this.formatLineComment(token, formattedQuery);
       } else if (token.type === TokenTypes.BLOCK_COMMENT) {
         formattedQuery = this.formatBlockComment(token, formattedQuery);
+      } else if (token.type === TokenTypes.META_COMMAND) {
+        formattedQuery = this.formatMetaCommand(token, formattedQuery);
       } else if (
         token.type === TokenTypes.RESERVED_TOP_LEVEL
         || token.type === TokenTypes.RESERVED_TOP_LEVEL_NO_INDENT
@@ -143,6 +145,12 @@ export default class Formatter {
 
   formatBlockComment(token: Token, query: string) {
     return this.addNewline(this.addNewline(query) + this.indentComment(token.value));
+  }
+
+  // stays as it is, on its own line and without indentation
+  formatMetaCommand(token: Token, query: string) {
+    const line = trimSpacesEnd(query).replace(/([^\n])$/u, '$1\n');
+    return this.addNewline(line + token.value);
   }
 
   indentComment(comment: string) {

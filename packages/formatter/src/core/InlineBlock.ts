@@ -83,6 +83,7 @@ export default class InlineBlock {
       type === TokenTypes.RESERVED_NEWLINE ||
       type === TokenTypes.LINE_COMMENT ||
       type === TokenTypes.BLOCK_COMMENT ||
+      type === TokenTypes.META_COMMAND ||
       value === ';'
     );
   }
