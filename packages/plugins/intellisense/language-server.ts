@@ -1,4 +1,4 @@
-import { CompletionItem, CompletionItemKind, Range } from 'vscode-languageserver';
+import { CompletionItem, CompletionItemKind, CompletionList, Range } from 'vscode-languageserver';
 import { ILanguageServerPlugin, ILanguageServer, ContextValue, Arg0, NSDatabase } from '@sqltools/types';
 import { getDocumentCurrentQuery } from './query';
 import connectionStateCache, { LAST_USED_ID_KEY, ACTIVE_CONNECTIONS_KEY } from '../connection-manager/cache/connections-state.model';
@@ -8,6 +8,9 @@ import { createLogger } from '@sqltools/log/src';
 import sqlAutocompleteParser from 'gethue/parsers/genericAutocompleteParser.js';
 
 const log = createLogger('intellisense');
+
+// max items asked to the connection for each kind of completion
+const SEARCH_LIMIT = 100;
 
 export default class IntellisensePlugin<T extends ILanguageServer> implements ILanguageServerPlugin<T> {
   private server: T;
@@ -56,7 +59,7 @@ export default class IntellisensePlugin<T extends ILanguageServer> implements IL
     const prefix = (suggestDatabases.prependQuestionMark ? "? " : "") + (suggestDatabases.prependFrom ? "FROM " : "");
     const suffix = suggestDatabases.appendDot ? "." : "";
 
-    const dbs = await conn.searchItems(ContextValue.DATABASE, currentWord) as [NSDatabase.IDatabase];
+    const dbs = await conn.searchItems(ContextValue.DATABASE, currentWord, { limit: SEARCH_LIMIT }) as [NSDatabase.IDatabase];
     log.info('got %d db completions', dbs && dbs.length);
     if (dbs && dbs.length > 0) {
       return dbs
@@ -75,7 +78,7 @@ export default class IntellisensePlugin<T extends ILanguageServer> implements IL
     const database = suggestTables.identifierChain && suggestTables.identifierChain[0].name;
     const suffix = suggestTables.appendDot ? "." : "";
 
-    const tables = await conn.searchItems(ContextValue.TABLE, currentWord, { database }) as [NSDatabase.ITable];
+    const tables = await conn.searchItems(ContextValue.TABLE, currentWord, { database, limit: SEARCH_LIMIT }) as [NSDatabase.ITable];
     log.info('got %d table completions', tables.length);
     if (tables.length > 0) {
       return tables
@@ -94,7 +97,8 @@ export default class IntellisensePlugin<T extends ILanguageServer> implements IL
       .map(table => table.identifierChain.map(id => id.name || id.cte))
       .map((t: [string]) => (<NSDatabase.ITable>{ label: t.pop(), database: t.pop() }));
     const columns = await conn.searchItems(ContextValue.COLUMN, currentWord, {
-      tables
+      tables,
+      limit: SEARCH_LIMIT
     }) as [NSDatabase.IColumn];
     log.info('got %d column completions', columns.length);
     if (columns.length > 0) {
@@ -126,7 +130,7 @@ export default class IntellisensePlugin<T extends ILanguageServer> implements IL
     })
   }
 
-  private getCompletionsFromHueAst = async ({ currentWord, conn, text, currentOffset }: { currentWord: string; conn: Connection | null; text: string; currentOffset: number }): Promise<CompletionItem[]> => {
+  private getCompletionsFromHueAst = async ({ currentWord, conn, text, currentOffset }: { currentWord: string; conn: Connection | null; text: string; currentOffset: number }): Promise<CompletionList> => {
     let completionsMap = {
       query: [],
       tables: [],
@@ -172,7 +176,10 @@ export default class IntellisensePlugin<T extends ILanguageServer> implements IL
       .concat(completionsMap.dbs)
       .concat(completionsMap.query);
 
-    return completions;
+    // there can be more items than the limit, so the client must ask again when the word changes
+    const isIncomplete = [tableCompletions, columnCompletions, dbCompletions].some(items => items.length >= SEARCH_LIMIT);
+
+    return { isIncomplete, items: completions };
   }
 
   private onCompletion: Arg0<ILanguageServer['onCompletion']> = async params => {
@@ -203,7 +210,7 @@ export default class IntellisensePlugin<T extends ILanguageServer> implements IL
       // Fallback to hue AST-based completions
       log.info('Using completions based on hue SQL parser');
       const completions = await this.getCompletionsFromHueAst({ currentWord, conn, text, currentOffset });
-      log.info('total completions %d', completions.length);
+      log.info('total completions %d', completions.items.length);
       return completions;
     } catch (error) {
       log.error('got an error:\n %O', error);
