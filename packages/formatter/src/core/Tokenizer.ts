@@ -20,6 +20,7 @@ export default class Tokenizer {
   public INDEXED_PLACEHOLDER_REGEX: RegExp;
   public IDENT_NAMED_PLACEHOLDER_REGEX: RegExp;
   public STRING_NAMED_PLACEHOLDER_REGEX: RegExp;
+  private dollarQuoteEnds = new Set<number>();
 
   /**
    * @param {TokenizerConfig} cfg
@@ -94,6 +95,7 @@ export default class Tokenizer {
   // 5. national character quoted string using N'' or N\' to escape
   // 6. postgres character quoted string using E'' or e'' to escape
   // 7. hex, bit and unicode strings using X'', B'' or U&''
+  // 8. postgres dollar quoted string using $$ or $tag$, on one line without ";" to leave out function bodies
   createStringPattern(stringTypes) {
     const patterns = {
       '``': '((`[^`]*($|`))+)',
@@ -103,6 +105,7 @@ export default class Tokenizer {
       "N''": "((N'[^N'\\\\]*(?:\\\\.[^N'\\\\]*)*('|$))+)",
       "E''": "(((E|e)'[^'\\\\]*(?:\\\\.[^'\\\\]*)*('|$))+)",
       "X''": "(((X|x|B|b|U&|u&)'[^']*('|$))+)",
+      '$$': '(\\$(?<tag>(?!\\d)[\\p{Alphabetic}\\w]*)\\$[^$;\\r\\n]*(?:\\$(?!\\k<tag>\\$)[^$;\\r\\n]*)*\\$\\k<tag>\\$(?![\\p{Alphabetic}\']))',
     };
 
     return stringTypes.map(t => patterns[t]).join('|');
@@ -143,6 +146,7 @@ export default class Tokenizer {
   tokenize(input: string): Token[] {
     if (!input) return [];
 
+    this.dollarQuoteEnds.clear();
     const tokens = [];
     let token: Token;
 
@@ -206,6 +210,16 @@ export default class Tokenizer {
   }
 
   getStringToken(input: string): Token {
+    const dollarQuote = input.match(/^\$(?!\d)[\p{Alphabetic}\w]*\$/u);
+    if (dollarQuote) {
+      // The quote that ends a text can't start a string, also when the text itself wasn't kept as one.
+      // Places are counted from the end, because the input gets shorter with every token.
+      const end = input.indexOf(dollarQuote[0], dollarQuote[0].length);
+      if (end < 0 || this.dollarQuoteEnds.has(input.length)) return;
+      this.dollarQuoteEnds.add(input.length - end);
+      // Oracle's own directives, like $$PLSQL_LINE, never start a string
+      if (/^\$\$PLSQL_/i.test(input)) return;
+    }
     return this.getTokenOnFirstMatch({
       input,
       type: TokenTypes.STRING,
@@ -319,6 +333,11 @@ export default class Tokenizer {
     // A reserved word cannot be preceded by a "."
     // this makes it so in "my_table.from", "from" is not considered a reserved word
     if (previousToken && previousToken.value && previousToken.value === '.') {
+      return;
+    }
+    // In PL/SQL a word can contain a ".", so "public" in "public.my_function" is not a reserved word either
+    const word = this.getWordToken(input);
+    if (word && /\.(?!\d)/u.test(word.value)) {
       return;
     }
     return (

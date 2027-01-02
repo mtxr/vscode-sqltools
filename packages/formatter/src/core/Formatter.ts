@@ -81,6 +81,9 @@ export default class Formatter {
         formattedQuery = this.formatWithSpaceAfter(token, formattedQuery);
       } else if (token.value === '.') {
         formattedQuery = this.formatWithoutSpaces(token, formattedQuery);
+      } else if (token.type === TokenTypes.WORD && /[^.]\.$/u.test(token.value)) {
+        // the name continues in the next token, like in my_table.* or my_table."my_column"
+        formattedQuery += token.value;
       } else if (token.value === ';') {
         formattedQuery = this.formatQuerySeparator(token, formattedQuery);
       } else {

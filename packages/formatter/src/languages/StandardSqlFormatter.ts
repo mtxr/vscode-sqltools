@@ -8,7 +8,7 @@ export default class StandardSqlFormatter extends AbstractFormatter {
       reservedTopLevelWords,
       reservedNewlineWords,
       reservedTopLevelWordsNoIndent,
-      stringTypes: [`""`, "N''", "''", '``', '[]', "E''", "X''"],
+      stringTypes: [`""`, "N''", "''", '``', '[]', "E''", "X''", '$$'],
       openParens: ['(', 'CASE'],
       closeParens: [')', 'END'],
       indexedPlaceholderTypes: ['?'],

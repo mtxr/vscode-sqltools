@@ -268,4 +268,32 @@ describe('PlSqlFormatter', () => {
       ORDER BY order1;
     `);
   });
+
+  it('keeps dollar quoted strings on a single line as they are', () => {
+    expect(format('SELECT FORMAT($$%s %I %L$$, x)')).toBe('SELECT FORMAT($$%s %I %L$$, x)');
+  });
+
+  it('does not take inquiry directives for a dollar quoted string', () => {
+    expect(format("x := $$PLSQL_UNIT||'$$5-3';")).toBe("x := $$PLSQL_UNIT || '$$5-3';");
+    expect(format("log($$plsql_line, '$$ a-b');")).toBe("log($$plsql_line, '$$ a-b');");
+    expect(format("x := $$debug||':'||$$trace;")).toBe("x := $$debug || ':' || $$trace;");
+    expect(format("x := $$debug||'$$'||y;")).toBe("x := $$debug || '$$' || y;");
+  });
+
+  it('keeps names with a dot together', () => {
+    const result = format('SELECT public.my_function(), my_table.*, my_table."my_column" FROM public.my_table', {
+      reservedWordCase: 'upper',
+    });
+    expect(result).toBe(dedent/* sql */ `
+      SELECT public.my_function(),
+        my_table.*,
+        my_table."my_column"
+      FROM public.my_table
+    `);
+  });
+
+  it('does not take every dot for a part of a name', () => {
+    expect(format('i IN 1 .. 10')).toBe('i IN 1 .. 10');
+    expect(format('x BETWEEN.5 AND 1')).toBe('x BETWEEN .5 AND 1');
+  });
 });

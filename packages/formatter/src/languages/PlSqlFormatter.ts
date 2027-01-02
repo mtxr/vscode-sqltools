@@ -8,7 +8,7 @@ export default class PlSqlFormatter extends AbstractFormatter {
       reservedTopLevelWords,
       reservedNewlineWords,
       reservedTopLevelWordsNoIndent,
-      stringTypes: [`""`, "N''", "''", '``'],
+      stringTypes: [`""`, "N''", "''", '``', '$$'],
       openParens: ['(', 'CASE'],
       closeParens: [')', 'END'],
       indexedPlaceholderTypes: ['?'],

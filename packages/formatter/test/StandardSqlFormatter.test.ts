@@ -473,6 +473,33 @@ end;
 $$ language PLPGSQL;`);
   });
 
+  it('Keeps dollar quoted strings on a single line as they are', () => {
+    expect(format(`select format($$%s %I$$, $1), $$it's$$, $re$^[^_].+$re$, $é$a-b$é$, $q$a-$$b$q$ from a`)).toEqual(
+      `select format($$%s %I$$, $1),
+  $$it's$$,
+  $re$^[^_].+$re$,
+  $é$a-b$é$,
+  $q$a-$$b$q$
+from a`);
+  });
+
+  it('Does not start a dollar quoted string at the end of another one', () => {
+    expect(format(`select $$a; b$$ from a where b = $$%s+c$$`)).toEqual(
+      `select $$a;
+b $$
+from a
+where b = $$%s+c$$`);
+    expect(format('$$PLSQL_x $$, $$$$')).toEqual('$$PLSQL_x $$,\n$$$$');
+  });
+
+  it('Still formats dollar quoted function bodies', () => {
+    const body = `as $$
+select a
+from b`;
+    expect(format('as $$ select a from b; $$')).toEqual(`${body};\n$$`);
+    expect(format('as $$\nselect a from b\n$$')).toEqual(`${body} $$`);
+  });
+
   it('Format query with dollar parameters', () => {
     expect(format(`select * from a where id = $1`)).toEqual(
       `select *
